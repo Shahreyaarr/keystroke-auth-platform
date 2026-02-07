@@ -1,0 +1,60 @@
+# Render Deployment Configuration
+# Deploy to Render.com for live demo
+
+services:
+  # Backend API
+  - type: web
+    name: keystroke-auth-api
+    runtime: docker
+    repo: https://github.com/yourusername/keystroke-auth-platform
+    branch: main
+    dockerfilePath: ./backend/Dockerfile
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: keystroke-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: keystroke-redis
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "false"
+      - key: HOST
+        value: "0.0.0.0"
+      - key: PORT
+        value: "8000"
+    healthCheckPath: /health
+    autoDeploy: true
+
+  # Frontend
+  - type: web
+    name: keystroke-auth-dashboard
+    runtime: static
+    repo: https://github.com/yourusername/keystroke-auth-platform
+    branch: main
+    buildCommand: cd frontend && npm install && npm run build
+    staticPublishPath: ./frontend/dist
+    envVars:
+      - key: VITE_API_URL
+        fromService:
+          type: web
+          name: keystroke-auth-api
+          property: url
+    autoDeploy: true
+
+  # Redis Cache
+  - type: redis
+    name: keystroke-redis
+    ipAllowList: []
+
+# Database
+databases:
+  - name: keystroke-db
+    databaseName: keystroke_auth
+    user: keystroke_user
+    plan: free
+    ipAllowList: []

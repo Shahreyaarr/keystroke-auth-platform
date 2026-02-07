@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KeyStroke Auth SDK Demo</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    .container {
+      background: white;
+      padding: 30px;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    h1 {
+      color: #333;
+      margin-bottom: 10px;
+    }
+    .subtitle {
+      color: #666;
+      margin-bottom: 30px;
+    }
+    .section {
+      margin-bottom: 30px;
+      padding: 20px;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+    }
+    .section h2 {
+      margin-top: 0;
+      color: #444;
+    }
+    .phrase {
+      font-family: monospace;
+      font-size: 18px;
+      background: #f0f0f0;
+      padding: 15px;
+      border-radius: 4px;
+      margin-bottom: 15px;
+      user-select: none;
+    }
+    input[type="text"] {
+      width: 100%;
+      padding: 12px;
+      font-size: 16px;
+      border: 2px solid #ddd;
+      border-radius: 4px;
+      margin-bottom: 15px;
+    }
+    input[type="text"]:focus {
+      outline: none;
+      border-color: #4CAF50;
+    }
+    button {
+      padding: 12px 24px;
+      font-size: 16px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      margin-right: 10px;
+      margin-bottom: 10px;
+    }
+    .btn-primary {
+      background: #4CAF50;
+      color: white;
+    }
+    .btn-primary:hover {
+      background: #45a049;
+    }
+    .btn-secondary {
+      background: #2196F3;
+      color: white;
+    }
+    .btn-secondary:hover {
+      background: #1976D2;
+    }
+    .btn-danger {
+      background: #f44336;
+      color: white;
+    }
+    .status {
+      padding: 10px;
+      border-radius: 4px;
+      margin-top: 15px;
+    }
+    .status.recording {
+      background: #ffebee;
+      color: #c62828;
+    }
+    .status.success {
+      background: #e8f5e9;
+      color: #2e7d32;
+    }
+    .status.error {
+      background: #ffebee;
+      color: #c62828;
+    }
+    .progress {
+      margin: 15px 0;
+    }
+    .progress-bar {
+      height: 20px;
+      background: #e0e0e0;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: #4CAF50;
+      transition: width 0.3s ease;
+    }
+    .sample-count {
+      text-align: center;
+      margin-top: 5px;
+      color: #666;
+    }
+    .result {
+      padding: 20px;
+      border-radius: 8px;
+      text-align: center;
+      margin-top: 15px;
+    }
+    .result.match {
+      background: #e8f5e9;
+      color: #2e7d32;
+    }
+    .result.no-match {
+      background: #ffebee;
+      color: #c62828;
+    }
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🎹 KeyStroke Auth SDK Demo</h1>
+    <p class="subtitle">Enterprise-Grade Keystroke Dynamics Authentication</p>
+
+    <!-- Configuration Section -->
+    <div class="section">
+      <h2>⚙️ Configuration</h2>
+      <label>API URL:</label>
+      <input type="text" id="api-url" value="http://localhost:8000" placeholder="API URL">
+      <label>API Key:</label>
+      <input type="text" id="api-key" placeholder="Your API Key">
+      <label>Tenant ID:</label>
+      <input type="text" id="tenant-id" value="demo-tenant" placeholder="Tenant ID">
+      <button class="btn-primary" onclick="initSDK()">Initialize SDK</button>
+    </div>
+
+    <!-- Enrollment Section -->
+    <div class="section" id="enroll-section">
+      <h2>📝 Enrollment</h2>
+      <p>Type the phrase below 5 times to create your biometric template.</p>
+      <div class="phrase" id="enroll-phrase">The quick brown fox jumps over the lazy dog</div>
+      <input type="text" id="enroll-input" placeholder="Type the phrase here..." autocomplete="off">
+      
+      <div class="progress">
+        <div class="progress-bar">
+          <div class="progress-fill" id="enroll-progress" style="width: 0%"></div>
+        </div>
+        <div class="sample-count"><span id="sample-count">0</span> / 5 samples</div>
+      </div>
+
+      <button class="btn-primary" id="enroll-start-btn" onclick="startEnrollment()">Start Recording</button>
+      <button class="btn-secondary hidden" id="enroll-stop-btn" onclick="stopEnrollment()">Stop & Save Sample</button>
+      <button class="btn-danger hidden" id="enroll-submit-btn" onclick="submitEnrollment()">Complete Enrollment</button>
+      
+      <div class="status hidden" id="enroll-status"></div>
+    </div>
+
+    <!-- Verification Section -->
+    <div class="section" id="verify-section">
+      <h2>🔐 Verification</h2>
+      <p>Type the phrase to verify your identity.</p>
+      <div class="phrase" id="verify-phrase">The quick brown fox jumps over the lazy dog</div>
+      <input type="text" id="verify-input" placeholder="Type the phrase here..." autocomplete="off">
+      
+      <button class="btn-primary" id="verify-start-btn" onclick="startVerification()">Start Verification</button>
+      <button class="btn-secondary hidden" id="verify-stop-btn" onclick="stopVerification()">Verify Identity</button>
+      
+      <div class="result hidden" id="verify-result"></div>
+    </div>
+
+    <!-- Debug Section -->
+    <div class="section">
+      <h2>🐛 Debug Info</h2>
+      <pre id="debug-info" style="background: #f5f5f5; padding: 15px; border-radius: 4px; overflow-x: auto;">SDK not initialized</pre>
+    </div>
+  </div>
+
+  <script src="keystroke-auth.js"></script>
+  <script>
+    let sdk = null;
+    let enrollmentSamples = [];
+    let currentEvents = [];
+    let isRecording = false;
+
+    function initSDK() {
+      const apiUrl = document.getElementById('api-url').value;
+      const apiKey = document.getElementById('api-key').value;
+      const tenantId = document.getElementById('tenant-id').value;
+
+      sdk = KeystrokeAuthSDK.init({
+        apiUrl,
+        apiKey,
+        tenantId,
+        onError: (error) => console.error('SDK Error:', error),
+        onSuccess: (data) => console.log('SDK Success:', data)
+      });
+
+      updateDebugInfo('SDK initialized successfully');
+    }
+
+    function updateDebugInfo(info) {
+      document.getElementById('debug-info').textContent = 
+        typeof info === 'object' ? JSON.stringify(info, null, 2) : info;
+    }
+
+    // Enrollment Functions
+    function startEnrollment() {
+      if (!sdk) {
+        alert('Please initialize SDK first');
+        return;
+      }
+
+      currentEvents = [];
+      isRecording = true;
+      document.getElementById('enroll-input').focus();
+      document.getElementById('enroll-input').value = '';
+      
+      document.getElementById('enroll-start-btn').classList.add('hidden');
+      document.getElementById('enroll-stop-btn').classList.remove('hidden');
+      
+      const status = document.getElementById('enroll-status');
+      status.textContent = 'Recording... Type the phrase above';
+      status.className = 'status recording';
+      status.classList.remove('hidden');
+
+      // Attach event listeners
+      document.getElementById('enroll-input').addEventListener('keydown', handleKeyDown);
+      document.getElementById('enroll-input').addEventListener('keyup', handleKeyUp);
+    }
+
+    function stopEnrollment() {
+      isRecording = false;
+      
+      // Remove event listeners
+      document.getElementById('enroll-input').removeEventListener('keydown', handleKeyDown);
+      document.getElementById('enroll-input').removeEventListener('keyup', handleKeyUp);
+
+      if (currentEvents.length > 0) {
+        enrollmentSamples.push([...currentEvents]);
+        updateDebugInfo(`Sample ${enrollmentSamples.length} captured with ${currentEvents.length} events`);
+        updateEnrollmentProgress();
+      }
+
+      document.getElementById('enroll-stop-btn').classList.add('hidden');
+      document.getElementById('enroll-input').value = '';
+
+      if (enrollmentSamples.length >= 5) {
+        document.getElementById('enroll-submit-btn').classList.remove('hidden');
+        document.getElementById('enroll-status').textContent = 'All samples captured! Click Complete Enrollment';
+        document.getElementById('enroll-status').className = 'status success';
+      } else {
+        document.getElementById('enroll-start-btn').classList.remove('hidden');
+        document.getElementById('enroll-status').textContent = `Sample saved! ${5 - enrollmentSamples.length} more needed`;
+        document.getElementById('enroll-status').className = 'status success';
+      }
+    }
+
+    function updateEnrollmentProgress() {
+      const progress = (enrollmentSamples.length / 5) * 100;
+      document.getElementById('enroll-progress').style.width = progress + '%';
+      document.getElementById('sample-count').textContent = enrollmentSamples.length;
+    }
+
+    async function submitEnrollment() {
+      if (!sdk || enrollmentSamples.length < 5) return;
+
+      try {
+        const phrase = document.getElementById('enroll-phrase').textContent;
+        const result = await sdk.enroll(enrollmentSamples, phrase);
+        
+        document.getElementById('enroll-status').textContent = 'Enrollment successful!';
+        document.getElementById('enroll-status').className = 'status success';
+        updateDebugInfo(result);
+        
+        enrollmentSamples = [];
+        updateEnrollmentProgress();
+        document.getElementById('enroll-submit-btn').classList.add('hidden');
+        document.getElementById('enroll-start-btn').classList.remove('hidden');
+      } catch (error) {
+        document.getElementById('enroll-status').textContent = 'Enrollment failed: ' + error.message;
+        document.getElementById('enroll-status').className = 'status error';
+        updateDebugInfo('Error: ' + error.message);
+      }
+    }
+
+    // Verification Functions
+    function startVerification() {
+      if (!sdk) {
+        alert('Please initialize SDK first');
+        return;
+      }
+
+      currentEvents = [];
+      isRecording = true;
+      document.getElementById('verify-input').focus();
+      document.getElementById('verify-input').value = '';
+      
+      document.getElementById('verify-start-btn').classList.add('hidden');
+      document.getElementById('verify-stop-btn').classList.remove('hidden');
+      document.getElementById('verify-result').classList.add('hidden');
+
+      document.getElementById('verify-input').addEventListener('keydown', handleKeyDown);
+      document.getElementById('verify-input').addEventListener('keyup', handleKeyUp);
+    }
+
+    async function stopVerification() {
+      isRecording = false;
+      
+      document.getElementById('verify-input').removeEventListener('keydown', handleKeyDown);
+      document.getElementById('verify-input').removeEventListener('keyup', handleKeyUp);
+
+      document.getElementById('verify-stop-btn').classList.add('hidden');
+      document.getElementById('verify-start-btn').classList.remove('hidden');
+
+      try {
+        const phrase = document.getElementById('verify-phrase').textContent;
+        const result = await sdk.verify(currentEvents, phrase);
+        
+        const resultDiv = document.getElementById('verify-result');
+        resultDiv.classList.remove('hidden', 'match', 'no-match');
+        
+        if (result.is_match) {
+          resultDiv.classList.add('match');
+          resultDiv.innerHTML = `
+            <h3>✅ Verification Successful!</h3>
+            <p>Confidence Score: ${(result.score * 100).toFixed(1)}%</p>
+          `;
+        } else {
+          resultDiv.classList.add('no-match');
+          resultDiv.innerHTML = `
+            <h3>❌ Verification Failed</h3>
+            <p>Score: ${(result.score * 100).toFixed(1)}% (Threshold: 75%)</p>
+          `;
+        }
+        
+        updateDebugInfo(result);
+      } catch (error) {
+        updateDebugInfo('Error: ' + error.message);
+      }
+    }
+
+    // Event Handlers
+    function handleKeyDown(e) {
+      if (!isRecording) return;
+      currentEvents.push({
+        key: e.key,
+        timestamp: Date.now(),
+        type: 'keydown',
+        code: e.code
+      });
+    }
+
+    function handleKeyUp(e) {
+      if (!isRecording) return;
+      currentEvents.push({
+        key: e.key,
+        timestamp: Date.now(),
+        type: 'keyup',
+        code: e.code
+      });
+    }
+  </script>
+</body>
+</html>
